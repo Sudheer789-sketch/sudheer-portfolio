@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Site {
+  id        String   @id @default("main")
+  draft     String
+  published String
+  updatedAt DateTime @updatedAt
+}
+
+model Version {
+  id        String   @id @default(cuid())
+  kind      String
+  note      String   @default("")
+  snapshot  String
+  createdAt DateTime @default(now())
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  filename  String
+  url       String
+  alt       String   @default("")
+  mimeType  String   @default("image/jpeg")
+  createdAt DateTime @default(now())
+}
+
+model Admin {
+  id           String @id @default("admin")
+  passwordHash String
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}

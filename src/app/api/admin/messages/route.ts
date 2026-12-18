@@ -1,0 +1,10 @@
+import { NextResponse } from "next/server";
+import { adminOr401 } from "@/lib/api-guard";
+import { prisma } from "@/lib/db";
+
+export async function GET() {
+  const denied = await adminOr401();
+  if (denied) return denied;
+  const messages = await prisma.message.findMany({ orderBy: { createdAt: "desc" } });
+  return NextResponse.json({ messages });
+}

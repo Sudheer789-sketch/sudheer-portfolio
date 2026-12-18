@@ -1,11 +1,20 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEditor } from "./editor-context";
 import { Redo2, Undo2, Monitor, Tablet, Smartphone } from "lucide-react";
 import Link from "next/link";
 
 export function StudioToolbar({ onVersions }: { onVersions: () => void }) {
   const editor = useEditor();
+  const router = useRouter();
+
+  async function handleExit() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    router.push("/");
+    router.refresh();
+  }
+
   return (
     <header className="flex h-12 items-center justify-between border-b border-neutral-800 bg-neutral-950 px-3 text-neutral-200">
       <div className="flex items-center gap-3">
@@ -56,9 +65,9 @@ export function StudioToolbar({ onVersions }: { onVersions: () => void }) {
         >
           Publish
         </button>
-        <Link href="/" className="px-2 py-1 text-neutral-400 hover:text-white">
+        <button type="button" onClick={() => void handleExit()} className="px-2 py-1 text-neutral-400 hover:text-white">
           Exit
-        </Link>
+        </button>
       </div>
     </header>
   );

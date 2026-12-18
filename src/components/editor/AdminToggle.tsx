@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export function AdminToggle() {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [authed, setAuthed] = useState(false);
   const router = useRouter();
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((d) => setAuthed(Boolean(d.authenticated)))
-      .catch(() => setAuthed(false));
-  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,6 +21,8 @@ export function AdminToggle() {
       setError("Access declined");
       return;
     }
+    setPassword("");
+    setOpen(false);
     router.push("/studio");
   }
 
@@ -39,17 +33,14 @@ export function AdminToggle() {
         title="Admin mode"
         aria-label="Admin mode"
         onClick={() => {
-          if (authed) {
-            router.push("/studio");
-            return;
-          }
+          setError("");
           setOpen((v) => !v);
         }}
         className="group flex h-8 w-8 items-center justify-center rounded-full"
       >
         <span className="block h-2 w-2 rounded-full bg-[var(--ink)]/30 transition-opacity group-hover:bg-[var(--ink)]/60" />
       </button>
-      {open && !authed ? (
+      {open ? (
         <form
           onSubmit={submit}
           className="absolute right-0 top-11 w-64 border border-[var(--line)] bg-[var(--bg)] p-4 text-[var(--ink)] shadow-xl"

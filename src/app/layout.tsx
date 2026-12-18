@@ -3,6 +3,13 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Figtree } from "next/font/google";
 import "./globals.css";
 import { getPublished } from "@/lib/site-store";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_ROLE,
+  SEO_KEYWORDS,
+  SITE_NAME,
+  getSiteUrl,
+} from "@/lib/seo";
 
 const display = Cormorant_Garamond({
   subsets: ["latin"],
@@ -16,39 +23,57 @@ const body = Figtree({
   variable: "--font-figtree",
 });
 
-const SITE_NAME = "Sudheer Poluru";
-const DEFAULT_ROLE = "Video Editor / Post-Production Artist";
-const DEFAULT_DESCRIPTION =
-  "Portfolio of Sudheer Poluru — video editing, colour grading, sound design, and post-production for films, commercials, and music.";
+function resolveSiteIdentity(rawName?: string, rawRole?: string, rawIntro?: string) {
+  const trimmedName = rawName?.trim();
+  const name = trimmedName && trimmedName !== "[Your Name]" ? trimmedName : SITE_NAME;
+  const role = rawRole?.trim() || DEFAULT_ROLE;
+  const description = rawIntro?.trim() || DEFAULT_DESCRIPTION;
+  return { name, role, description };
+}
 
 export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = getSiteUrl();
+
   try {
     const site = await getPublished();
-    const rawName = site.hero.name?.trim();
-    const name = rawName && rawName !== "[Your Name]" ? rawName : SITE_NAME;
-    const role = site.hero.title?.trim() || DEFAULT_ROLE;
+    const { name, role, description } = resolveSiteIdentity(
+      site.hero.name,
+      site.hero.title,
+      site.hero.introduction
+    );
     const title = `${name} — ${role}`;
-    const description = site.hero.introduction?.trim() || DEFAULT_DESCRIPTION;
     const imageUrl = site.hero.portrait?.src;
 
     return {
+      metadataBase: new URL(siteUrl),
       title: {
         default: title,
         template: `%s — ${name}`,
       },
       description,
       applicationName: name,
-      authors: [{ name }],
+      authors: [{ name, url: siteUrl }],
       creator: name,
-      keywords: [
-        name,
-        "Video Editor",
-        "Post-Production Artist",
-        "Colour Grading",
-        "Portfolio",
-      ],
+      publisher: name,
+      keywords: Array.from(new Set([name, ...SEO_KEYWORDS])),
+      alternates: {
+        canonical: "/",
+      },
+      robots: {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+          "max-video-preview": -1,
+        },
+      },
       openGraph: {
         type: "website",
+        locale: "en_US",
+        url: siteUrl,
         siteName: name,
         title,
         description,
@@ -64,21 +89,84 @@ export async function generateMetadata(): Promise<Metadata> {
   } catch {
     const title = `${SITE_NAME} — ${DEFAULT_ROLE}`;
     return {
+      metadataBase: new URL(siteUrl),
       title: {
         default: title,
         template: `%s — ${SITE_NAME}`,
       },
       description: DEFAULT_DESCRIPTION,
       applicationName: SITE_NAME,
-      authors: [{ name: SITE_NAME }],
+      authors: [{ name: SITE_NAME, url: siteUrl }],
       creator: SITE_NAME,
+      publisher: SITE_NAME,
+      keywords: SEO_KEYWORDS,
+      alternates: {
+        canonical: "/",
+      },
+      robots: {
+        index: true,
+        follow: true,
+      },
     };
   }
 }
 
 export const dynamic = "force-dynamic";
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const siteUrl = getSiteUrl();
+  let name = SITE_NAME;
+  let role = DEFAULT_ROLE;
+  let description = DEFAULT_DESCRIPTION;
+  let imageUrl = "";
+  let sameAs: string[] = [];
+
+  try {
+    const site = await getPublished();
+    const identity = resolveSiteIdentity(site.hero.name, site.hero.title, site.hero.introduction);
+    name = identity.name;
+    role = identity.role;
+    description = identity.description;
+    imageUrl = site.hero.portrait?.src || "";
+    sameAs = [site.contact.linkedin, site.contact.github]
+      .map((url) => url?.trim())
+      .filter((url): url is string => Boolean(url && /^https?:\/\//i.test(url)));
+  } catch {
+    // Fallback to default identity
+  }
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        name,
+        alternateName: ["Poluru Sudheer", "Sudheer Poluru Video Editor"],
+        jobTitle: role,
+        description,
+        url: siteUrl,
+        ...(imageUrl ? { image: imageUrl } : {}),
+        ...(sameAs.length > 0 ? { sameAs } : {}),
+        knowsAbout: [
+          "Video Editing",
+          "Post-Production",
+          "Colour Grading",
+          "Sound Design",
+          "Motion Graphics",
+          "Premiere Pro",
+          "DaVinci Resolve",
+          "After Effects",
+        ],
+      },
+      {
+        "@type": "WebSite",
+        name: `${name} — ${role}`,
+        url: siteUrl,
+        description,
+      },
+    ],
+  };
+
   return (
     <html lang="en">
       <body
@@ -90,6 +178,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           } as CSSProperties
         }
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         {children}
       </body>
     </html>

@@ -26,59 +26,62 @@ export function RightSidebar() {
     <aside className="w-80 shrink-0 overflow-auto border-l border-neutral-800 bg-neutral-950 p-4 text-neutral-200">
       <p className="mb-4 text-[10px] uppercase tracking-[0.22em] text-neutral-500">Inspector</p>
 
-      <Field label="Background">
-        <input className={input} type="color" value={doc.theme.colors.background} onChange={(e) => setPath("theme.colors.background", e.target.value)} />
-      </Field>
-      <Field label="Ink">
-        <input className={input} type="color" value={doc.theme.colors.ink} onChange={(e) => setPath("theme.colors.ink", e.target.value)} />
-      </Field>
-      <Field label="Accent">
-        <input className={input} type="color" value={doc.theme.colors.accent} onChange={(e) => setPath("theme.colors.accent", e.target.value)} />
-      </Field>
-      <Field label="Muted">
-        <input className={input} type="color" value={doc.theme.colors.muted} onChange={(e) => setPath("theme.colors.muted", e.target.value)} />
-      </Field>
-      <Field label="Line">
-        <input className={input} type="color" value={doc.theme.colors.line} onChange={(e) => setPath("theme.colors.line", e.target.value)} />
-      </Field>
-      <Field label="Display font">
-        <input className={input} value={doc.theme.fonts.display} onChange={(e) => setPath("theme.fonts.display", e.target.value)} />
-      </Field>
-      <Field label="Body font">
-        <input className={input} value={doc.theme.fonts.body} onChange={(e) => setPath("theme.fonts.body", e.target.value)} />
-      </Field>
-      <Field label="Section spacing">
-        <input
-          className={input}
-          type="number"
-          value={doc.theme.spacing.sectionY}
-          onChange={(e) => setPath("theme.spacing.sectionY", Number(e.target.value))}
-        />
-      </Field>
-      <Field label="Button style">
-        <select className={input} value={doc.theme.buttons.style} onChange={(e) => setPath("theme.buttons.style", e.target.value)}>
-          <option value="outline">Outline</option>
-          <option value="solid">Solid</option>
-          <option value="underline">Underline</option>
-        </select>
-      </Field>
-      <Field label="Button radius">
-        <input
-          className={input}
-          type="number"
-          value={doc.theme.buttons.radius}
-          onChange={(e) => setPath("theme.buttons.radius", Number(e.target.value))}
-        />
-      </Field>
-      <Field label="Paper grain">
-        <input type="checkbox" checked={doc.theme.backgroundTexture} onChange={(e) => setPath("theme.backgroundTexture", e.target.checked)} />
-      </Field>
-
-      {path?.startsWith("sections.") ? (
-        <SectionInspector path={path} />
+      {path?.includes("portrait") || path?.includes("screenshots") ? (
+        <ImageInspector path={path.split(".").slice(0, path.includes("screenshots") ? 4 : 2).join(".")} />
       ) : null}
       {path?.startsWith("projects.") ? <ProjectInspector path={path} /> : null}
-      {path?.includes("portrait") || path?.includes("screenshots") ? <ImageInspector path={path.split(".").slice(0, path.includes("screenshots") ? 4 : 2).join(".")} /> : null}
+      {path?.startsWith("sections.") ? <SectionInspector path={path} /> : null}
+
+      <div className={path ? "mt-6 border-t border-neutral-800 pt-4" : ""}>
+        <p className="mb-3 text-[10px] uppercase tracking-[0.16em] text-neutral-500">Theme</p>
+        <Field label="Background">
+          <input className={input} type="color" value={doc.theme.colors.background} onChange={(e) => setPath("theme.colors.background", e.target.value)} />
+        </Field>
+        <Field label="Ink">
+          <input className={input} type="color" value={doc.theme.colors.ink} onChange={(e) => setPath("theme.colors.ink", e.target.value)} />
+        </Field>
+        <Field label="Accent">
+          <input className={input} type="color" value={doc.theme.colors.accent} onChange={(e) => setPath("theme.colors.accent", e.target.value)} />
+        </Field>
+        <Field label="Muted">
+          <input className={input} type="color" value={doc.theme.colors.muted} onChange={(e) => setPath("theme.colors.muted", e.target.value)} />
+        </Field>
+        <Field label="Line">
+          <input className={input} type="color" value={doc.theme.colors.line} onChange={(e) => setPath("theme.colors.line", e.target.value)} />
+        </Field>
+        <Field label="Display font">
+          <input className={input} value={doc.theme.fonts.display} onChange={(e) => setPath("theme.fonts.display", e.target.value)} />
+        </Field>
+        <Field label="Body font">
+          <input className={input} value={doc.theme.fonts.body} onChange={(e) => setPath("theme.fonts.body", e.target.value)} />
+        </Field>
+        <Field label="Section spacing">
+          <input
+            className={input}
+            type="number"
+            value={doc.theme.spacing.sectionY}
+            onChange={(e) => setPath("theme.spacing.sectionY", Number(e.target.value))}
+          />
+        </Field>
+        <Field label="Button style">
+          <select className={input} value={doc.theme.buttons.style} onChange={(e) => setPath("theme.buttons.style", e.target.value)}>
+            <option value="outline">Outline</option>
+            <option value="solid">Solid</option>
+            <option value="underline">Underline</option>
+          </select>
+        </Field>
+        <Field label="Button radius">
+          <input
+            className={input}
+            type="number"
+            value={doc.theme.buttons.radius}
+            onChange={(e) => setPath("theme.buttons.radius", Number(e.target.value))}
+          />
+        </Field>
+        <Field label="Paper grain">
+          <input type="checkbox" checked={doc.theme.backgroundTexture} onChange={(e) => setPath("theme.backgroundTexture", e.target.checked)} />
+        </Field>
+      </div>
 
       <div className="mt-6 border-t border-neutral-800 pt-4">
         <p className="mb-2 text-[10px] uppercase tracking-[0.16em] text-neutral-500">Contact</p>
@@ -102,7 +105,7 @@ function SectionInspector({ path }: { path: string }) {
   const section = editor.document.sections[index];
   if (!section) return null;
   return (
-    <div className="mt-4 border-t border-neutral-800 pt-4">
+    <div className="mb-4 border-b border-neutral-800 pb-4">
       <p className="mb-3 text-[10px] uppercase tracking-[0.16em] text-neutral-500">Section</p>
       <Field label="Label">
         <input className={input} value={section.label} onChange={(e) => editor.setPath(`sections.${index}.label`, e.target.value)} />
@@ -136,7 +139,7 @@ function ProjectInspector({ path }: { path: string }) {
   const project = editor.document.projects[index] as Project | undefined;
   if (!project) return null;
   return (
-    <div className="mt-4 border-t border-neutral-800 pt-4">
+    <div className="mb-4 border-b border-neutral-800 pb-4">
       <p className="mb-3 text-[10px] uppercase tracking-[0.16em] text-neutral-500">Project</p>
       <Field label="Title">
         <input className={input} value={project.title} onChange={(e) => editor.setPath(`projects.${index}.title`, e.target.value)} />
@@ -228,7 +231,7 @@ function ImageInspector({ path }: { path: string }) {
   const image = getAt(editor.document, path) as ImageAsset | undefined;
   if (!image || typeof image !== "object" || !("src" in image)) return null;
   return (
-    <div className="mt-4 border-t border-neutral-800 pt-4">
+    <div className="mb-4 border-b border-neutral-800 pb-4">
       <p className="mb-3 text-[10px] uppercase tracking-[0.16em] text-neutral-500">Image</p>
       {image.src ? (
         // eslint-disable-next-line @next/next/no-img-element

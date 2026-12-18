@@ -46,6 +46,7 @@ export function ImageFrame({
       style={{ aspectRatio: aspect }}
       onClick={(e) => {
         if (!editor?.editing) return;
+        e.preventDefault();
         e.stopPropagation();
         editor.select(path);
       }}
@@ -77,14 +78,12 @@ export function ImageFrame({
             type="button"
             disabled={uploading}
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
               editor.select(path);
               inputRef.current?.click();
             }}
-            className={cn(
-              "absolute bottom-3 right-3 z-20 flex items-center gap-1.5 bg-neutral-950/85 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white backdrop-blur transition hover:bg-neutral-900 disabled:opacity-60",
-              selected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-            )}
+            className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 border border-white/25 bg-neutral-950/90 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white shadow-lg backdrop-blur transition hover:bg-neutral-900 disabled:opacity-60"
           >
             <Upload className="h-3.5 w-3.5" />
             {uploading ? "Uploading..." : "Select from computer"}

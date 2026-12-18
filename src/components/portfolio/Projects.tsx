@@ -31,7 +31,13 @@ export function Projects({ document: doc, section }: { document: SiteDocument; s
                 className={`grid items-end gap-8 lg:grid-cols-12 ${odd ? "lg:[&>*:first-child]:col-start-5" : ""}`}
                 onClick={() => editor?.select(`projects.${i}`)}
               >
-                <a href={`/work/${project.id}`} className={`block lg:col-span-8 ${odd ? "lg:col-start-5" : ""}`}>
+                <a
+                  href={`/work/${project.id}`}
+                  onClick={(e) => {
+                    if (editor?.editing) e.preventDefault();
+                  }}
+                  className={`block lg:col-span-8 ${odd ? "lg:col-start-5" : ""}`}
+                >
                   <ImageFrame
                     image={project.screenshots[0]}
                     path={`projects.${i}.screenshots.0`}

@@ -1,8 +1,37 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublished } from "@/lib/site-store";
 import { themeVars } from "@/components/portfolio/theme";
 import { ImageFrame } from "@/components/portfolio/ImageFrame";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const doc = await getPublished();
+  const project = doc.projects.find((p) => p.id === id && p.visible);
+  if (!project) return { title: "Work Not Found" };
+
+  const rawName = doc.hero.name?.trim();
+  const name = rawName && rawName !== "[Your Name]" ? rawName : "Sudheer Poluru";
+  const imageUrl = project.screenshots[0]?.src;
+
+  return {
+    title: project.title,
+    description: project.description,
+    openGraph: {
+      type: "article",
+      title: `${project.title} — ${name}`,
+      description: project.description,
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: project.screenshots[0].alt || project.title }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${project.title} — ${name}`,
+      description: project.description,
+      ...(imageUrl ? { images: [imageUrl] } : {}),
+    },
+  };
+}
 
 export default async function WorkPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

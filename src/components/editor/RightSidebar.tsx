@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useEditor } from "./editor-context";
 import { getAt } from "@/lib/path";
 import type { ImageAsset, Project } from "@/lib/types";
+import { ImageUploadButton } from "./ImageUploadButton";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -167,12 +168,56 @@ function ProjectInspector({ path }: { path: string }) {
       <Field label="Completed">
         <input className={input} value={project.completedAt} onChange={(e) => editor.setPath(`projects.${index}.completedAt`, e.target.value)} />
       </Field>
-      <Field label="Screenshot URL">
-        <input
-          className={input}
-          value={project.screenshots[0]?.src || ""}
-          onChange={(e) => editor.setPath(`projects.${index}.screenshots.0.src`, e.target.value)}
-        />
+      <Field label="Screenshot">
+        <div className="space-y-2">
+          {project.screenshots[0]?.src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={project.screenshots[0].src}
+              alt={project.screenshots[0].alt || project.title}
+              className="h-28 w-full border border-neutral-800 object-cover"
+            />
+          ) : null}
+          <ImageUploadButton
+            alt={project.title}
+            onUploaded={(url) => {
+              if (project.screenshots.length > 0) {
+                editor.setPath(`projects.${index}.screenshots.0.src`, url);
+              } else {
+                editor.setPath(`projects.${index}.screenshots`, [
+                  {
+                    src: url,
+                    alt: project.title,
+                    objectFit: "cover",
+                    objectPosition: "center",
+                    scale: 1,
+                  },
+                ]);
+              }
+            }}
+          />
+          <input
+            className={input}
+            placeholder="Or paste image URL"
+            value={project.screenshots[0]?.src || ""}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (project.screenshots.length > 0) {
+                editor.setPath(`projects.${index}.screenshots.0.src`, value);
+              } else {
+                editor.setPath(`projects.${index}.screenshots`, [
+                  {
+                    src: value,
+                    alt: project.title,
+                    objectFit: "cover",
+                    objectPosition: "center",
+                    scale: 1,
+                  },
+                ]);
+              }
+            }}
+          />
+        </div>
       </Field>
     </div>
   );
@@ -185,7 +230,21 @@ function ImageInspector({ path }: { path: string }) {
   return (
     <div className="mt-4 border-t border-neutral-800 pt-4">
       <p className="mb-3 text-[10px] uppercase tracking-[0.16em] text-neutral-500">Image</p>
-      <Field label="Source">
+      {image.src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image.src}
+          alt={image.alt || "Preview"}
+          className="mb-3 h-32 w-full border border-neutral-800 object-cover"
+        />
+      ) : null}
+      <div className="mb-3">
+        <ImageUploadButton
+          alt={image.alt}
+          onUploaded={(url) => editor.setPath(`${path}.src`, url)}
+        />
+      </div>
+      <Field label="Source URL">
         <input className={input} value={image.src} onChange={(e) => editor.setPath(`${path}.src`, e.target.value)} />
       </Field>
       <Field label="Alt text">

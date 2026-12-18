@@ -36,7 +36,7 @@ export const defaultDocument: SiteDocument = {
   footerNote: "Portfolio content is placeholder until the owner publishes their details.",
   hero: {
     eyebrow: "Video editor · Colour & picture",
-    name: "[Your Name]",
+    name: "Sudheer Poluru",
     title: "Video Editor / Post-Production Artist",
     introduction:
       "I cut picture, grade colour and shape sound for films, commercials and music — pacing that feels inevitable, frames that hold, and edits that disappear into the story.",

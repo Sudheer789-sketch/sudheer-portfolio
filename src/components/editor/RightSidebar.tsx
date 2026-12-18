@@ -1,10 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { Trash2, ExternalLink } from "lucide-react";
 import { useEditor } from "./editor-context";
 import { getAt } from "@/lib/path";
 import type { ImageAsset, Project } from "@/lib/types";
 import { ImageUploadButton } from "./ImageUploadButton";
+import { getYouTubeThumbnail } from "@/lib/youtube";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -138,9 +141,51 @@ function ProjectInspector({ path }: { path: string }) {
   const index = Number(path.split(".")[1]);
   const project = editor.document.projects[index] as Project | undefined;
   if (!project) return null;
+  const youtubeThumb = getYouTubeThumbnail(project.liveUrl);
+
+  function addScreenshot(src = "") {
+    if (!project) return;
+    editor.setPath(`projects.${index}.screenshots`, [
+      ...project.screenshots,
+      {
+        src,
+        alt: project.title,
+        objectFit: "cover",
+        objectPosition: "center",
+        scale: 1,
+      },
+    ]);
+  }
+
+  function removeScreenshot(shotIndex: number) {
+    if (!project) return;
+    editor.setPath(
+      `projects.${index}.screenshots`,
+      project.screenshots.filter((_, i) => i !== shotIndex)
+    );
+  }
+
   return (
     <div className="mb-4 border-b border-neutral-800 pb-4">
-      <p className="mb-3 text-[10px] uppercase tracking-[0.16em] text-neutral-500">Project</p>
+      <div className="mb-3 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">Project &amp; Work Page</p>
+          <a
+            href={`/work/${project.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-neutral-400 hover:text-white"
+          >
+            Live <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+        <Link
+          href={`/studio/work/${project.id}`}
+          className="flex w-full items-center justify-center border border-white/30 bg-white px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-neutral-950 transition hover:bg-neutral-200"
+        >
+          Edit full work page →
+        </Link>
+      </div>
       <Field label="Title">
         <input className={input} value={project.title} onChange={(e) => editor.setPath(`projects.${index}.title`, e.target.value)} />
       </Field>
@@ -162,66 +207,93 @@ function ProjectInspector({ path }: { path: string }) {
           }
         />
       </Field>
-      <Field label="Watch URL">
-        <input className={input} value={project.liveUrl} onChange={(e) => editor.setPath(`projects.${index}.liveUrl`, e.target.value)} />
+      <Field label="Watch URL (YouTube supported)">
+        <input
+          className={input}
+          placeholder="https://youtube.com/watch?v=..."
+          value={project.liveUrl}
+          onChange={(e) => editor.setPath(`projects.${index}.liveUrl`, e.target.value)}
+        />
       </Field>
+      {youtubeThumb ? (
+        <button
+          type="button"
+          className="mb-3 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white transition hover:border-neutral-500 hover:bg-neutral-800"
+          onClick={() => {
+            if (project.screenshots.length > 0) {
+              editor.setPath(`projects.${index}.screenshots.0.src`, youtubeThumb);
+            } else {
+              addScreenshot(youtubeThumb);
+            }
+          }}
+        >
+          Use YouTube thumbnail
+        </button>
+      ) : null}
       <Field label="Cut notes URL">
         <input className={input} value={project.caseStudyUrl} onChange={(e) => editor.setPath(`projects.${index}.caseStudyUrl`, e.target.value)} />
       </Field>
       <Field label="Completed">
         <input className={input} value={project.completedAt} onChange={(e) => editor.setPath(`projects.${index}.completedAt`, e.target.value)} />
       </Field>
-      <Field label="Screenshot">
-        <div className="space-y-2">
-          {project.screenshots[0]?.src ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={project.screenshots[0].src}
-              alt={project.screenshots[0].alt || project.title}
-              className="h-28 w-full border border-neutral-800 object-cover"
-            />
-          ) : null}
+
+      <div className="mt-4 border-t border-neutral-800 pt-3">
+        <p className="mb-2 text-[10px] uppercase tracking-[0.16em] text-neutral-400">
+          Work page gallery ({project.screenshots.length})
+        </p>
+        <div className="space-y-4">
+          {project.screenshots.map((shot, shotIndex) => (
+            <div key={shotIndex} className="border border-neutral-800 p-2">
+              <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-neutral-500">
+                <span>{shotIndex === 0 ? "Cover image" : `Image ${shotIndex + 1}`}</span>
+                <button
+                  type="button"
+                  onClick={() => removeScreenshot(shotIndex)}
+                  className="inline-flex items-center gap-1 text-red-400 hover:text-red-300"
+                  aria-label={`Remove image ${shotIndex + 1}`}
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Remove
+                </button>
+              </div>
+              {shot.src ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={shot.src}
+                  alt={shot.alt || project.title}
+                  className="mb-2 h-24 w-full border border-neutral-800 object-cover"
+                />
+              ) : null}
+              <div className="space-y-2">
+                <ImageUploadButton
+                  label="Select from computer"
+                  alt={shot.alt || project.title}
+                  onUploaded={(url) => editor.setPath(`projects.${index}.screenshots.${shotIndex}.src`, url)}
+                />
+                <input
+                  className={input}
+                  placeholder="Or paste image URL"
+                  value={shot.src}
+                  onChange={(e) => editor.setPath(`projects.${index}.screenshots.${shotIndex}.src`, e.target.value)}
+                />
+                <input
+                  className={input}
+                  placeholder="Alt text"
+                  value={shot.alt}
+                  onChange={(e) => editor.setPath(`projects.${index}.screenshots.${shotIndex}.alt`, e.target.value)}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3">
           <ImageUploadButton
+            label="Add gallery image from computer"
             alt={project.title}
-            onUploaded={(url) => {
-              if (project.screenshots.length > 0) {
-                editor.setPath(`projects.${index}.screenshots.0.src`, url);
-              } else {
-                editor.setPath(`projects.${index}.screenshots`, [
-                  {
-                    src: url,
-                    alt: project.title,
-                    objectFit: "cover",
-                    objectPosition: "center",
-                    scale: 1,
-                  },
-                ]);
-              }
-            }}
-          />
-          <input
-            className={input}
-            placeholder="Or paste image URL"
-            value={project.screenshots[0]?.src || ""}
-            onChange={(e) => {
-              const value = e.target.value;
-              if (project.screenshots.length > 0) {
-                editor.setPath(`projects.${index}.screenshots.0.src`, value);
-              } else {
-                editor.setPath(`projects.${index}.screenshots`, [
-                  {
-                    src: value,
-                    alt: project.title,
-                    objectFit: "cover",
-                    objectPosition: "center",
-                    scale: 1,
-                  },
-                ]);
-              }
-            }}
+            onUploaded={(url) => addScreenshot(url)}
           />
         </div>
-      </Field>
+      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getPublished } from "@/lib/site-store";
 import { themeVars } from "@/components/portfolio/theme";
 import { ImageFrame } from "@/components/portfolio/ImageFrame";
+import { getYouTubeThumbnail } from "@/lib/youtube";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const rawName = doc.hero.name?.trim();
   const name = rawName && rawName !== "[Your Name]" ? rawName : "Sudheer Poluru";
-  const imageUrl = project.screenshots[0]?.src;
+  const imageUrl = project.screenshots[0]?.src || getYouTubeThumbnail(project.liveUrl);
 
   return {
     title: project.title,
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       type: "article",
       title: `${project.title} — ${name}`,
       description: project.description,
-      ...(imageUrl ? { images: [{ url: imageUrl, alt: project.screenshots[0].alt || project.title }] } : {}),
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: project.screenshots[0]?.alt || project.title }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
@@ -36,8 +37,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function WorkPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const doc = await getPublished();
-  const project = doc.projects.find((p) => p.id === id && p.visible);
+  const projectIndex = doc.projects.findIndex((p) => p.id === id && p.visible);
+  const project = doc.projects[projectIndex];
   if (!project) notFound();
+
+  const isYouTube = Boolean(getYouTubeThumbnail(project.liveUrl));
 
   return (
     <div style={themeVars(doc)} className="min-h-screen">
@@ -59,7 +63,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
         <div className="mt-6 flex flex-wrap gap-4 text-[11px] uppercase tracking-[0.18em]">
           {project.liveUrl ? (
             <a href={project.liveUrl} target="_blank" rel="noreferrer" className="underline">
-              Watch
+              {isYouTube ? "Watch on YouTube" : "Watch"}
             </a>
           ) : (
             <span className="text-[var(--muted)]">Watch link not provided</span>
@@ -72,7 +76,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
         </div>
         <div className="mt-12 space-y-8">
           {project.screenshots.map((shot, i) => (
-            <ImageFrame key={i} image={shot} path={`projects.0.screenshots.${i}`} className="h-[70vh]" />
+            <ImageFrame key={i} image={shot} path={`projects.${projectIndex}.screenshots.${i}`} className="h-[70vh]" />
           ))}
         </div>
         <ul className="mt-10 flex flex-wrap gap-2">
